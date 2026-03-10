@@ -141,6 +141,13 @@ public class MySQLConversationMemorySummaryService implements ConversationMemory
                 return;
             }
 
+            // 消息 ID 差值未达到最小间隔阈值时跳过，避免频繁触发摘要
+            if (!isSummaryGapReached(afterId, cutoffId)) {
+                log.debug("摘要间隔不足，跳过本次压缩 - conversationId: {}, afterId: {}, cutoffId: {}",
+                        conversationId, afterId, cutoffId);
+                return;
+            }
+
             List<ConversationMessageDO> toSummarize = conversationGroupService.listMessagesBetweenIds(
                     conversationId,
                     userId,
@@ -300,6 +307,23 @@ public class MySQLConversationMemorySummaryService implements ConversationMemory
                 .lastMessageId(lastMessageId)
                 .build();
         conversationMessageService.addMessageSummary(summaryRecord);
+    }
+
+    /**
+     * 判断待摘要区间的消息 ID 差值是否达到最小间隔阈值
+     * <p>
+     * afterId 为 null 表示首次摘要，直接放行；
+     * summaryMinGap 为 null 或 ≤ 0 表示不启用间隔限制
+     */
+    private boolean isSummaryGapReached(Long afterId, Long cutoffId) {
+        Integer minGap = memoryProperties.getSummaryMinGap();
+        if (minGap == null || minGap <= 0) {
+            return true;
+        }
+        if (afterId == null) {
+            return true;
+        }
+        return (cutoffId - afterId) >= minGap;
     }
 
     private String buildLockKey(String conversationId, String userId) {

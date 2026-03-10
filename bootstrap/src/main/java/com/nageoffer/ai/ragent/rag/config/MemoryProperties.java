@@ -67,6 +67,15 @@ public class MemoryProperties {
     private Integer summaryMaxChars = 200;
 
     /**
+     * 两次摘要之间最少需要新增的消息条数（基于消息 ID 差值判断）
+     * 当最新消息 ID 与上次摘要的 lastMessageId 差值小于该阈值时，跳过本次摘要
+     * 设为 0 或 null 表示不启用该限制
+     */
+    @Min(0)
+    @Max(100)
+    private Integer summaryMinGap = 4;
+
+    /**
      * 会话标题最大长度（用于提示词约束）
      */
     @Min(10)
